@@ -1,0 +1,100 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": { "workspace": { "type": "String" } },
+  "resources": [
+    {
+      "id": "[concat(resourceId('Microsoft.OperationalInsights/workspaces/providers', parameters('workspace'), 'Microsoft.SecurityInsights'),'/alertRules/11111111-0000-0000-0000-000000000001')]",
+      "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/11111111-0000-0000-0000-000000000001')]",
+      "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+      "kind": "Scheduled",
+      "apiVersion": "2023-12-01-preview",
+      "properties": {
+        "displayName": "R1 SSH brute force",
+        "enabled": true,
+        "query": "let threshold = 5;\nSyslog\n| where TimeGenerated > ago(1h)\n| where ProcessName =~ \"sshd\" and SyslogMessage has_any (\"Failed password\", \"Invalid user\")\n| summarize Attempts = count() by HostIP, Computer\n| where Attempts > threshold",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT1H",
+        "severity": "Medium",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+      "kind": "Scheduled",
+      "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/11111111-0000-0000-0000-000000000002')]",
+      "apiVersion": "2023-12-01-preview",
+      "properties": {
+        "displayName": "R2 Sudo permission change",
+        "enabled": true,
+        "query": "let privProcs = dynamic([\"sudo\", \"SU\"]);\nSyslog\n| where ProcessName in~ (privProcs)\n| parse SyslogMessage with * \"COMMAND=\" Command\n| where Command has \"chmod\" or Command has \"chown\"\n| project TimeGenerated, Computer, Command"
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+      "kind": "Scheduled",
+      "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/11111111-0000-0000-0000-000000000003')]",
+      "apiVersion": "2023-12-01-preview",
+      "properties": {
+        "displayName": "R3 Auth error followed by useradd",
+        "enabled": true,
+        "query": "Syslog\n| where Facility == \"auth\" and SeverityLevel !in (\"info\", \"debug\")\n| join kind=inner (\n    Syslog\n    | where ProcessName == \"useradd\"\n    | project Computer, AddTime = TimeGenerated\n) on Computer\n| where AddTime between (TimeGenerated .. (TimeGenerated + 10m))"
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+      "kind": "NRT",
+      "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/11111111-0000-0000-0000-000000000004')]",
+      "apiVersion": "2023-12-01-preview",
+      "properties": {
+        "displayName": "R4 Critical severity on crown-jewel hosts",
+        "enabled": true,
+        "query": "let crit = _GetWatchlist('CriticalHosts') | project SearchKey;\nSyslog\n| where HostName in (crit)\n| where SeverityLevel in (\"emerg\", \"alert\", \"crit\")"
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+      "kind": "Scheduled",
+      "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/11111111-0000-0000-0000-000000000005')]",
+      "apiVersion": "2023-12-01-preview",
+      "properties": {
+        "displayName": "R5 Kernel messages without audit",
+        "enabled": true,
+        "query": "Syslog\n| where Facility in (\"kern\")\n| where not(SyslogMessage has \"audit\")\n| take 100"
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+      "kind": "Fusion",
+      "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/BuiltInFusion')]",
+      "apiVersion": "2023-12-01-preview",
+      "properties": {
+        "alertRuleTemplateName": "f71aba3d-28fb-450b-b192-4e76a83015c8",
+        "enabled": true
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+      "kind": "Scheduled",
+      "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/11111111-0000-0000-0000-000000000007')]",
+      "apiVersion": "2023-12-01-preview",
+      "properties": {
+        "displayName": "R7 Windows failed logons",
+        "enabled": true,
+        "query": "SecurityEvent\n| where EventID == 4625\n| summarize count() by Account"
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+      "kind": "Scheduled",
+      "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/11111111-0000-0000-0000-000000000008')]",
+      "apiVersion": "2023-12-01-preview",
+      "properties": {
+        "displayName": "R8 Firewall TCP deny (disabled)",
+        "enabled": false,
+        "query": "Syslog\n| where HostName startswith \"fw-\"\n| where SyslogMessage matches regex @\"deny\\s+tcp\""
+      }
+    }
+  ]
+}

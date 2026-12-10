@@ -1,0 +1,21 @@
+id: 33333333-0000-0000-0000-000000000001
+name: Y1 Root session opened by low PID
+description: |
+  Fixture rule in Sentinel GitHub YAML format.
+severity: Low
+requiredDataConnectors:
+  - connectorId: Syslog
+    dataTypes:
+      - Syslog
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+kind: Scheduled
+query: |
+  Syslog
+  | where ProcessID between (0 .. 100)
+  | where SyslogMessage has_all ("session opened", "root")
+  | extend Host = tolower(HostName)
+  | where Host !startswith "lab-"
+version: 1.0.0

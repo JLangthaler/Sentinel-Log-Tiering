@@ -1,0 +1,4 @@
+// K1 ASIM authentication failures (parser call - reads Syslog only via the parser body)
+_Im_Authentication(starttime = ago(1h), eventresult = "Failure")
+| summarize Failures = count() by TargetUsername, SrcIpAddr
+| where Failures > 20
